@@ -1,33 +1,29 @@
-using AI_Harness.Network;
 using LocalAi.Client.Models;
 using LocalAiChat.AiLibrary.AI_ConversationHelper;
-using LocalAiChat.AiLibrary.AI_Models;
+using LocalAiChat.AiLibrary.Network;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Options;
 
 namespace AI_Harness.Pages;
 
 public class IndexModel : PageModel
 {
-    private readonly AiConfig _config;
     private readonly INotificationService _chatSessionService;
+    private readonly IAICommunicationManager _aICommunicationManager;
 
-    public IndexModel(IOptions<AiConfig> config, INotificationService chatSessionService)
+    public IndexModel(IAICommunicationManager aICommunicationManager, INotificationService chatSessionService)
     {
-        _config = config.Value;
         _chatSessionService = chatSessionService;
+        _aICommunicationManager = aICommunicationManager;
     }
 
     [BindProperty]
     public string UserPrompt { get; set; } = string.Empty;
-
+    [BindProperty]
+    public bool Disabled { get; set;}
+    [BindProperty]
+    public string SubmitText { get; set; } = "Send";
     public List<ChatRequestMessage> ConversationHistory { get; set; } = new();
-
-    public void OnGet()
-    {
-        ConversationHistory = _chatSessionService.GetHistory();
-    }
 
     public async Task<IActionResult> OnPostAsync()
     {
@@ -38,24 +34,13 @@ public class IndexModel : PageModel
             return Page();
         }
 
-        ConversationHistory.Add(new ChatRequestMessage("user", UserPrompt));
+        await _aICommunicationManager.MakeAICallAsync(ConversationHistory, UserPrompt);
+        ConversationHistory = _chatSessionService.GetHistory();
 
-        var request = new ChatRequest(
-            Model: _config.ModelName ?? "gemma4:12b-helper",
-            Messages: ConversationHistory
-        );
-
-        var networkClient = new AI_Network(_config.ApiKey ?? string.Empty, _config.Url ?? string.Empty, request);
-        ChatCompletionResponse? response = await networkClient.GetAiClientAsync();
-
-        if (response?.Choices is { Count: > 0 } choices && choices[0].Message != null)
-        {
-            ConversationHistory.Add(new ChatRequestMessage(choices[0].Message.Role, choices[0].Message.Content));
-        }
-
-        _chatSessionService.SaveHistory(ConversationHistory);
         ModelState.Clear();
         UserPrompt = string.Empty;
+        Disabled = false;
+        SubmitText = "Send";
 
         return Page();
     }

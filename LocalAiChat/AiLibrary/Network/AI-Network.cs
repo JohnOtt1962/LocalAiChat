@@ -28,10 +28,8 @@ namespace AI_Harness.Network
         {
             ChatCompletionResponse? responseRecord;
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-            string jsonPayload = JsonSerializer.Serialize(_request);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
-            HttpResponseMessage response = await client.PostAsync(_url, content);
+            HttpResponseMessage response = await client.SendAsync(GetRequestMessage());
             string responseString = await response.Content.ReadAsStringAsync();
 
             if (response.IsSuccessStatusCode && !string.IsNullOrEmpty(responseString))
@@ -44,6 +42,18 @@ namespace AI_Harness.Network
             }
 
             return responseRecord;
+        }
+
+        private HttpRequestMessage GetRequestMessage()
+        {
+            string jsonPayload = JsonSerializer.Serialize(_request);
+
+            var request = new HttpRequestMessage(HttpMethod.Post, _url)
+            {
+                Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json")
+            };
+
+            return request;
         }
     }
 }

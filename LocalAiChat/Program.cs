@@ -1,5 +1,6 @@
 using LocalAiChat.AiLibrary.AI_ConversationHelper;
 using LocalAiChat.AiLibrary.AI_Models;
+using LocalAiChat.AiLibrary.Network;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,7 @@ builder.Services.AddSession(options =>
 });
 
 builder.Services.AddScoped<INotificationService, ChatSessionService>();
+builder.Services.AddScoped<IAICommunicationManager, AINetworkManager>();
 
 var app = builder.Build();
 
